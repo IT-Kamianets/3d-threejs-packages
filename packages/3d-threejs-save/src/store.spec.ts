@@ -448,6 +448,50 @@ describe('durable writes', () => {
 	});
 });
 
+describe('rollback with a failing storage', () => {
+	it('does not touch the slot when the previous save could not be read', () => {
+		const storage = new MemoryStorage();
+		const store = make(storage);
+
+		store.save('default', { v: 1 });
+
+		const read = storage.getString.bind(storage);
+
+		storage.getString = (key: string, fallback?: string) => {
+			if (key === 'save.hippodrome.main.default') throw new Error('read failed');
+			return read(key, fallback);
+		};
+
+		expect(store.save('default', { v: 2 }).ok).toBe(false);
+		expect(storage.hasKey('save.hippodrome.main.default')).toBe(true);
+
+		storage.getString = read;
+		expect(store.load('default')).toMatchObject({ status: 'ok', payload: { v: 1 } });
+	});
+
+	it('returns write-failed, not a throw, when reads fail during the rollback', () => {
+		const storage = new MemoryStorage();
+		const store = make(storage);
+
+		store.save('default', { v: 1 });
+
+		const read = storage.getString.bind(storage);
+		let reads = 0;
+
+		storage.getString = (key: string, fallback?: string) => {
+			if (++reads > 1) throw new Error('read failed');
+			return read(key, fallback);
+		};
+
+		expect(store.save('default', { v: 2 })).toMatchObject({
+			ok: false,
+			reason: 'write-failed',
+		});
+		storage.getString = read;
+		expect(store.load('default')).toMatchObject({ status: 'ok', payload: { v: 1 } });
+	});
+});
+
 describe('migrations', () => {
 	const old = (storage: MemoryStorage, version: number, payload: SavePayload): void => {
 		make(storage, version).save('default', payload);
@@ -470,6 +514,22 @@ describe('migrations', () => {
 		});
 		// The file is not rewritten by a load.
 		expect(make(storage, 1).load('default').status).toBe('ok');
+	});
+
+	it('leaves the returned envelope as stored when a step changes the payload in place', () => {
+		const storage = new MemoryStorage();
+
+		old(storage, 1, { a: 1 });
+
+		const loaded = make(storage, 2)
+			.migrate(1, 2, p => {
+				p['migrated'] = true;
+				return p;
+			})
+			.load('default');
+
+		expect(loaded.status === 'ok' && loaded.payload).toEqual({ a: 1, migrated: true });
+		expect(loaded.status === 'ok' && loaded.envelope.payload).toEqual({ a: 1 });
 	});
 
 	it('allows a step that jumps over versions', () => {

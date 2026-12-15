@@ -197,9 +197,11 @@ export class SaveStore {
 		const storage = this.storage();
 		const main = this.key('main', slot);
 		let previous: string | undefined;
+		let previousKnown = false;
 
 		try {
 			previous = storage.getString(main);
+			previousKnown = true;
 			this.addToIndex(storage, slot);
 			this.writeAndVerify(storage, this.key('tmp', slot), text);
 
@@ -210,7 +212,7 @@ export class SaveStore {
 			storage.delete(this.key('tmp', slot));
 			storage.save();
 		} catch (error) {
-			this.rollback(storage, slot, previous);
+			this.rollback(storage, slot, previousKnown, previous);
 
 			return this.fail(slot, 'write-failed', describe(error), error);
 		}
@@ -353,7 +355,10 @@ export class SaveStore {
 		}
 
 		// The file is good but older: the file stays where it is whatever happens to the migration.
-		const migrated = this.runMigrations(envelope.payload, envelope.payloadVersion);
+		const migrated = this.runMigrations(
+			structuredClone(envelope.payload),
+			envelope.payloadVersion,
+		);
 
 		if (typeof migrated === 'string')
 			return this.corrupt(slot, migrated, this.backupExists(slot));
@@ -435,7 +440,12 @@ export class SaveStore {
 	}
 
 	/** Puts the previous save back after a failed write, as far as the storage allows. The backup is untouched. */
-	private rollback(storage: StorageAdapter, slot: string, previous: string | undefined): void {
+	private rollback(
+		storage: StorageAdapter,
+		slot: string,
+		previousKnown: boolean,
+		previous: string | undefined,
+	): void {
 		const attempt = (action: () => void): void => {
 			try {
 				action();
@@ -446,9 +456,11 @@ export class SaveStore {
 
 		attempt(() => storage.delete(this.key('tmp', slot)));
 
+		// When the previous text could not even be read, the slot is left as it is.
+		if (!previousKnown) return;
+
 		if (previous === undefined) attempt(() => storage.delete(this.key('main', slot)));
-		else if (storage.getString(this.key('main', slot)) !== previous)
-			attempt(() => storage.setString(this.key('main', slot), previous));
+		else attempt(() => storage.setString(this.key('main', slot), previous));
 	}
 
 	/** Keeps the damaged text under `.corrupt.` so a person can look at it; one per slot, the latest. */
