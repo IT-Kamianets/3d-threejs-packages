@@ -222,6 +222,8 @@ function toThreeColor(color: ColorData): Color; // sRGB schema color to a three.
 - A glTF file can reference other files (`.bin`, images). With the default loader a nested URL is allowed only when
   it is `data:`, `blob:`, `https:` or inside the model's folder without `..`; anything else cannot load and the
   model answers `failed`. A loader you pass in with `gltfLoader` is not filtered: you take that on.
+- `addFromUrl` follows a redirect of the library file: its sources resolve against the final URL. A model's nested
+  files resolve against the URL the library declared, not against a redirect target.
 - Textures are read with `THREE.TextureLoader` (an `<img>`), which cannot be aborted: a cancelled or timed out
   texture answers at once and the image, when it arrives, is disposed.
 - A glTF parse cannot be aborted either; a timeout answers `failed` at once and a model that finishes later is freed.

@@ -120,6 +120,23 @@ describe('AssetLibrary.addFromUrl', () => {
 		});
 	});
 
+	it('resolves sources against the final URL after a redirect', async () => {
+		const library = new AssetLibrary();
+		const redirected = (async () => {
+			const response = new Response(text);
+			Object.defineProperty(response, 'url', {
+				value: 'https://cdn.example.com/v2/sample.json',
+			});
+			return response;
+		}) as typeof fetch;
+		await library.addFromUrl('https://cdn.example.com/latest/sample.json', {
+			fetch: redirected,
+		});
+		expect(library.resolve('textures/wood')).toMatchObject({
+			url: 'https://cdn.example.com/v2/files/wood.png',
+		});
+	});
+
 	it('answers invalid, failed and cancelled and never throws', async () => {
 		const library = new AssetLibrary();
 		const files = fakeFetch({

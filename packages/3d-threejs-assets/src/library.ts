@@ -161,11 +161,14 @@ export class AssetLibrary {
 		const doFetch = options.fetch ?? globalThis.fetch?.bind(globalThis);
 		if (!doFetch) return { status: 'failed', reason: 'there is no fetch function' };
 		let text: string;
+		// After a redirect the library lives at the final URL, and its sources are relative to that folder.
+		let location = url;
 		try {
 			const init: RequestInit = options.signal ? { signal: options.signal } : {};
 			const response = await doFetch(url, init);
 			if (!response.ok) return { status: 'failed', reason: `HTTP ${response.status}` };
 			text = await response.text();
+			if (response.url) location = response.url;
 		} catch (error) {
 			if (options.signal?.aborted) return { status: 'cancelled' };
 			return {
@@ -182,7 +185,7 @@ export class AssetLibrary {
 			);
 			return { status: 'invalid', errors: parsed.errors };
 		}
-		const result = this.add(parsed.library, folderOf(url));
+		const result = this.add(parsed.library, folderOf(location));
 		return { status: 'loaded', library: parsed.library, result, warnings: parsed.warnings };
 	}
 
