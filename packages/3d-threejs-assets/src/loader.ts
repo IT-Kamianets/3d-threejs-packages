@@ -336,9 +336,20 @@ export class AssetLoader {
 		reason: string,
 		error?: unknown,
 	): LoadFailure {
-		const result = failure(id, status, reason, error);
-		engineLog.warning(LOG, `Asset '${id}' did not load (${status}): ${reason}`);
-		this.events.publish('assets:failed', { id, status, reason });
+		return this.report(failure(id, status, reason, error));
+	}
+
+	// Logs a failure and tells the subscribers, once per failed request.
+	private report(result: LoadFailure): LoadFailure {
+		engineLog.warning(
+			LOG,
+			`Asset '${result.id}' did not load (${result.status}): ${result.reason}`,
+		);
+		this.events.publish('assets:failed', {
+			id: result.id,
+			status: result.status,
+			reason: result.reason,
+		});
 		return result;
 	}
 
@@ -359,33 +370,26 @@ export class AssetLoader {
 						controller.abort();
 					}, limit)
 				: undefined;
-		// The work may not watch the signal everywhere (a glTF parse does not), so the answer is raced with the abort:
-		// a timeout or a cancel always answers, and a result that arrives late is freed.
+		// The work may not watch the signal everywhere (a glTF parse does not), so it is raced with the abort: a
+		// timeout or a cancel always answers.
 		const work = this.run(id, definition, url, controller.signal);
-		let workWon = false;
-		const aborted = new Promise<Outcome>(resolve => {
-			controller.signal.addEventListener(
-				'abort',
-				() => resolve(failure(id, 'cancelled', 'the request was cancelled')),
-				{ once: true },
-			);
+		const abortedFirst = new Promise<'aborted'>(resolve => {
+			controller.signal.addEventListener('abort', () => resolve('aborted'), { once: true });
 		});
-		void work.then(
-			late => {
-				if (!workWon && 'entry' in late) this.disposeEntry(id, late.entry);
-			},
-			() => undefined,
-		);
-		const promise = Promise.race([
-			work.then(outcome => {
-				workWon = true;
-				return outcome;
-			}),
-			aborted,
-		])
+		const promise = Promise.race([work, abortedFirst])
 			.then(outcome => {
+				if (outcome === 'aborted') {
+					// What the work makes after it was given up is freed.
+					void work.then(
+						late => {
+							if ('entry' in late) this.disposeEntry(id, late.entry);
+						},
+						() => undefined,
+					);
+					return this.abortOutcome(id, inflight, limit);
+				}
 				if ('entry' in outcome) {
-					if (controller.signal.aborted || this.disposed) {
+					if (this.disposed) {
 						this.disposeEntry(id, outcome.entry);
 						return this.abortOutcome(id, inflight, limit);
 					}
@@ -401,7 +405,7 @@ export class AssetLoader {
 				}
 				return outcome.status === 'cancelled'
 					? this.abortOutcome(id, inflight, limit)
-					: outcome;
+					: this.report(outcome);
 			})
 			.catch(error => this.fail(id, 'failed', messageOf(error), error))
 			.finally(() => {
@@ -420,9 +424,7 @@ export class AssetLoader {
 			inflight.reason === 'cancelled'
 				? 'the request was cancelled'
 				: `the load was stopped: ${inflight.reason}`;
-		const result = failure(id, 'cancelled', reason);
-		this.events.publish('assets:failed', { id, status: 'cancelled', reason });
-		return result;
+		return this.report(failure(id, 'cancelled', reason));
 	}
 
 	// ---- Reading files ----

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { engineEvents, resetEngine } from '@wawjs/3d-threejs-core';
-import { Material, Mesh, MeshStandardMaterial, Object3D, Texture } from 'three';
+import { BoxGeometry, Group, Material, Mesh, MeshStandardMaterial, Object3D, Texture } from 'three';
+import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type { BufferGeometry } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeGlb, makeGltfText } from '../test-fixtures/glb.js';
@@ -617,5 +618,76 @@ describe('AssetLoader.acquire and release', () => {
 		expect(unloaded).toHaveBeenCalledWith({ id: 'props/crate' });
 		expect(loader.referenceCount('props/crate')).toBe(0);
 		expect(loader.release(handle)).toBe(true);
+	});
+});
+
+describe('AssetLoader and custom glTF loaders', () => {
+	const scene = () => {
+		const root = new Group();
+		const mesh = new Mesh(new BoxGeometry(), new MeshStandardMaterial());
+		root.add(mesh);
+		return { root, mesh };
+	};
+	const answerWith = (root: Group, delay?: Promise<void>) => ({
+		parse: (_data: unknown, _path: string, onLoad: (gltf: GLTF) => void): void => {
+			const done = () => onLoad({ scene: root, animations: [] } as unknown as GLTF);
+			if (delay) void delay.then(done);
+			else done();
+		},
+	});
+
+	it('does not dispose what it loaded successfully', async () => {
+		const { root, mesh } = scene();
+		const geometry = vi.spyOn(mesh.geometry, 'dispose');
+		const material = vi.spyOn(mesh.material as Material, 'dispose');
+		const { loader } = setup({}, { gltfLoader: answerWith(root) });
+		const result = loaded(await loader.load('props/crate'));
+		expect(result.value).toBe(root);
+		expect(geometry).not.toHaveBeenCalled();
+		expect(material).not.toHaveBeenCalled();
+	});
+
+	it('frees a model that finishes parsing after the request was given up', async () => {
+		const { root, mesh } = scene();
+		const geometry = vi.spyOn(mesh.geometry, 'dispose');
+		let finish: () => void = () => undefined;
+		const late = new Promise<void>(resolve => {
+			finish = resolve;
+		});
+		const { loader } = setup({}, { gltfLoader: answerWith(root, late) });
+		const controller = new AbortController();
+		const pending = loader.load('props/crate', { signal: controller.signal });
+		await new Promise(resolve => setTimeout(resolve, 10));
+		controller.abort();
+		expect(await pending).toMatchObject({ status: 'cancelled' });
+		finish();
+		await new Promise(resolve => setTimeout(resolve, 10));
+		expect(geometry).toHaveBeenCalledTimes(1);
+		expect(loader.isLoaded('props/crate')).toBe(false);
+	});
+
+	it('publishes assets:failed for HTTP, network, decode and texture failures', async () => {
+		const failed = vi.fn();
+		engineEvents.on('assets:failed', failed);
+		const http = setup({ [CRATE]: { status: 404 } });
+		await http.loader.load('props/crate');
+		const garbage = new TextEncoder().encode('not a glb at all, really not')
+			.buffer as ArrayBuffer;
+		const decode = setup({ [CRATE]: garbage });
+		await decode.loader.load('props/crate');
+		const texture = setup();
+		texture.textures.fail = true;
+		await texture.loader.load('textures/wood');
+		expect(failed).toHaveBeenCalledTimes(3);
+		expect(failed.mock.calls.map(([event]) => event.status)).toEqual([
+			'failed',
+			'failed',
+			'failed',
+		]);
+		// One failed request is one event, however many callers wait for it.
+		failed.mockClear();
+		const shared = setup({ [CRATE]: new Error('offline') });
+		await Promise.all([shared.loader.load('props/crate'), shared.loader.load('props/crate')]);
+		expect(failed).toHaveBeenCalledTimes(1);
 	});
 });
