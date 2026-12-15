@@ -1,0 +1,12 @@
+{
+	"quoteProps": "as-needed",
+	"trailingComma": "all",
+	"bracketSpacing": true,
+	"arrowParens": "avoid",
+	"singleQuote": true,
+	"endOfLine": "auto",
+	"printWidth": 100,
+	"useTabs": true,
+	"tabWidth": 4,
+	"semi": true
+}

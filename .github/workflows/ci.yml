@@ -1,0 +1,116 @@
+name: CI
+
+on:
+    push:
+        branches:
+            - master
+    pull_request:
+    workflow_dispatch:
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+env:
+    NODE_VERSION: 24
+
+jobs:
+    changeset:
+        name: Changeset
+        # Every pull request that changes what ships needs a changeset: its text becomes the changelog entry,
+        # linked to the pull request. The release pull request of Changesets consumes them, so it is skipped.
+        # README.md and AI.md ship inside each package, so a change to them releases a patch too.
+        # A pull request that only adds a new package (its package.json is a new file) needs none: the first version of
+        # a package is set by hand and published by the owner. CHANGELOG.md is written by Changesets and never counts.
+        if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'changeset-release/')
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
+            - name: Check for a changeset
+              env:
+                  BASE_SHA: ${{ github.event.pull_request.base.sha }}
+              run: |
+                  changed="$(git diff --name-only "$BASE_SHA"...HEAD)"
+                  shipped="$(echo "$changed" | grep -E '^packages/[^/]+/(src/|package\.json$|tsconfig\.build\.json$|[^/]+\.css$|README\.md$|AI\.md$|BREAKING\.md$|LICENSE$)' | grep -vE '\.spec\.tsx?$' || true)"
+                  added_packages="$(git diff --name-only --diff-filter=A "$BASE_SHA"...HEAD -- 'packages/*/package.json' | sed -E 's#^(packages/[^/]+)/package\.json$#\1#' || true)"
+                  for dir in $added_packages; do
+                    echo "New package $dir: its first version is set by hand, no changeset needed."
+                    shipped="$(echo "$shipped" | grep -v "^$dir/" || true)"
+                  done
+                  changesets="$(git diff --name-only --diff-filter=A "$BASE_SHA"...HEAD -- '.changeset/*.md' | grep -v '^\.changeset/README\.md$' || true)"
+
+                  if [ -n "$changesets" ]; then
+                    {
+                      echo "## Changes in this pull request"
+                      for file in $changesets; do
+                        echo
+                        awk 'n >= 2; /^---$/ { n++ }' "$file"
+                      done
+                    } >> "$GITHUB_STEP_SUMMARY"
+                    exit 0
+                  fi
+
+                  if [ -n "$shipped" ]; then
+                    echo "::error::This pull request changes a published package but has no changeset. Add one (see CONTRIBUTING.md), or 'npx changeset --empty' if it releases nothing."
+                    echo "$shipped"
+                    exit 1
+                  fi
+
+                  echo "No published files changed; no changeset needed."
+
+    build:
+        name: Build and test
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - name: Set up Node.js ${{ env.NODE_VERSION }}
+              uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: ${{ env.NODE_VERSION }}
+            - name: Install dependencies
+              run: npm ci
+            - name: Check the code format
+              run: npm run format:check
+            - name: Type check (strict)
+              run: npm run typecheck
+            - name: Build all packages
+              run: npm run build
+            - name: Test
+              run: npm test
+            - name: Check what the release would publish
+              run: node scripts/release.mjs --dry-run --skip-build
+            - name: Keep the built packages for the preview
+              if: github.event_name == 'pull_request'
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: dist
+                  path: packages/*/dist
+                  retention-days: 1
+
+    preview:
+        name: Preview release
+        # Installable builds of every package for this pull request, for the demo app and the games.
+        # Needs the pkg.pr.new GitHub App on the repository.
+        if: github.event_name == 'pull_request'
+        needs: [build]
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - name: Set up Node.js ${{ env.NODE_VERSION }}
+              uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: ${{ env.NODE_VERSION }}
+            - name: Install dependencies
+              run: npm ci
+            - name: Download the built packages
+              uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  name: dist
+                  path: packages
+            - name: Publish preview packages (pkg.pr.new)
+              run: npm run release:preview

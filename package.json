@@ -1,0 +1,39 @@
+{
+	"name": "3d-threejs-packages",
+	"private": true,
+	"type": "module",
+	"workspaces": [
+		"packages/*"
+	],
+	"scripts": {
+		"build": "node scripts/build.mjs",
+		"test": "vitest run",
+		"test:watch": "vitest",
+		"typecheck": "tsc -p tsconfig.json",
+		"format": "prettier --write \"**/*.{ts,mjs,json,md,css,yml}\"",
+		"format:check": "prettier --check \"**/*.{ts,mjs,json,css,yml}\"",
+		"changeset": "changeset",
+		"changeset:version": "changeset version && npm install --package-lock-only",
+		"release": "node scripts/release.mjs",
+		"release:dry-run": "node scripts/release.mjs --dry-run",
+		"release:preview": "pkg-pr-new publish './packages/*'",
+		"prepare": "husky"
+	},
+	"lint-staged": {
+		"**/*.{ts,mjs,json,css,yml}": "prettier --write"
+	},
+	"devDependencies": {
+		"@changesets/changelog-github": "2.0.1",
+		"@changesets/cli": "3.2.0",
+		"@types/node": "24.19.4",
+		"@types/three": "0.187.0",
+		"husky": "9.1.7",
+		"jsdom": "31.3.0",
+		"lint-staged": "17.7.0",
+		"pkg-pr-new": "0.0.95",
+		"prettier": "3.10.2",
+		"three": "0.187.0",
+		"typescript": "6.0.3",
+		"vitest": "5.1.2"
+	}
+}

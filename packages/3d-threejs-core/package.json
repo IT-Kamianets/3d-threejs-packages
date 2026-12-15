@@ -1,0 +1,53 @@
+{
+	"name": "@wawjs/3d-threejs-core",
+	"version": "0.187.0",
+	"description": "The foundation of the IT Kamianets 3D Engine for Three.js: a typed event bus, a leveled logger, a service registry and key-value storage. No dependencies, no three needed.",
+	"license": "MIT",
+	"author": "IT Kamianets",
+	"type": "module",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/IT-Kamianets/3d-threejs-packages.git",
+		"directory": "packages/3d-threejs-core"
+	},
+	"homepage": "https://3d.itkamianets.com/packages/3d-threejs-core",
+	"bugs": {
+		"url": "https://github.com/IT-Kamianets/3d-threejs-packages/issues"
+	},
+	"keywords": [
+		"threejs",
+		"three.js",
+		"3d",
+		"wawjs",
+		"3d-itkp",
+		"event-bus",
+		"logger",
+		"service-registry",
+		"storage"
+	],
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		}
+	},
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"files": [
+		"dist",
+		"README.md",
+		"AI.md",
+		"BREAKING.md",
+		"LICENSE"
+	],
+	"sideEffects": false,
+	"scripts": {
+		"build": "tsc -p tsconfig.build.json"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"engines": {
+		"node": ">=24"
+	}
+}

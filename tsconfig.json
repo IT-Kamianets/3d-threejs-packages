@@ -1,0 +1,12 @@
+{
+	"extends": "./tsconfig.base.json",
+	"compilerOptions": {
+		"types": ["vitest/globals"],
+		// The type check reads the sources, so it needs no build first. Any package imported by name
+		// (`@wawjs/3d-threejs-<name>`) resolves to its sources: no edit is needed for a new package.
+		"paths": {
+			"@wawjs/3d-threejs-*": ["./packages/3d-threejs-*/src/index.ts"]
+		}
+	},
+	"include": ["packages/*/src", "vitest.config.ts"]
+}

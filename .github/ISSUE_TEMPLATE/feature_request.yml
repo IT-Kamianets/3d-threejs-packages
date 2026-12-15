@@ -1,0 +1,17 @@
+name: Feature request
+description: A new option, component or service for an existing package.
+labels: ['feature']
+body:
+    - type: input
+      id: package
+      attributes:
+          label: Package
+      validations:
+          required: true
+    - type: textarea
+      id: description
+      attributes:
+          label: What you need
+          description: The use case, and the API you would expect.
+      validations:
+          required: true

@@ -1,0 +1,36 @@
+name: Bug report
+description: Something in a package does not work as documented.
+labels: ['bug']
+body:
+    - type: input
+      id: package
+      attributes:
+          label: Package
+          description: The package and version, for example `@wawjs/3d-threejs-core@0.187.0`.
+      validations:
+          required: true
+    - type: input
+      id: three
+      attributes:
+          label: three.js version
+          description: The `three` version of your project.
+      validations:
+          required: true
+    - type: dropdown
+      id: environment
+      attributes:
+          label: Environment
+          multiple: true
+          options:
+              - Browser
+              - WebXR
+              - Node (server or tests)
+      validations:
+          required: true
+    - type: textarea
+      id: description
+      attributes:
+          label: What happens
+          description: What you did, what you expected and what happened instead. Add logs and a minimal reproduction if you can.
+      validations:
+          required: true
