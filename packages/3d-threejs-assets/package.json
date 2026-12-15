@@ -1,0 +1,64 @@
+{
+	"name": "@wawjs/3d-threejs-assets",
+	"version": "0.187.0",
+	"description": "Asset libraries for the IT Kamianets 3D Engine on Three.js: reads and validates 3d-asset-schema libraries, loads glTF/GLB models and textures by id with source rules, caching, cancel, timeout and reference counted release.",
+	"license": "MIT",
+	"author": "IT Kamianets",
+	"type": "module",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/IT-Kamianets/3d-threejs-packages.git",
+		"directory": "packages/3d-threejs-assets"
+	},
+	"homepage": "https://3d.itkamianets.com/packages/3d-threejs-assets",
+	"bugs": {
+		"url": "https://github.com/IT-Kamianets/3d-threejs-packages/issues"
+	},
+	"keywords": [
+		"threejs",
+		"three.js",
+		"3d",
+		"wawjs",
+		"3d-itkp",
+		"assets",
+		"gltf",
+		"glb",
+		"asset-loader",
+		"json-schema"
+	],
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		}
+	},
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"files": [
+		"dist",
+		"schemas",
+		"README.md",
+		"AI.md",
+		"BREAKING.md",
+		"LICENSE"
+	],
+	"sideEffects": false,
+	"scripts": {
+		"build": "tsc -p tsconfig.build.json",
+		"schemas": "node scripts/generate-schemas.mjs"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"engines": {
+		"node": ">=24"
+	},
+	"dependencies": {
+		"@wawjs/3d-threejs-core": "^0.187.0",
+		"ajv": "8.20.0",
+		"ajv-formats": "3.0.1"
+	},
+	"peerDependencies": {
+		"three": "^0.187.0"
+	}
+}
