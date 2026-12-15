@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scene-object.schema.json",
+  "title": "SceneObject",
+  "description": "A single element of a scene: a scanned surface (wall/floor/ceiling/door/window) or detected physical object, modeled after Meta Quest's Scene API / MRUK semantic classifications but kept engine-neutral; or, since 1.1.0, an authored element of a level: a group, a marker, or a prop shown with an asset.",
+  "$defs": {
+    "SemanticLabel": {
+      "type": "string",
+      "description": "What the object represents. ROOM ... OTHER are real-world elements of a scan. Since 1.1.0: GROUP (a container with no content of its own), MARKER (a point whose meaning is in metadata.tags, e.g. a spawn point), PROP (an object shown with its asset).",
+      "enum": [
+        "ROOM",
+        "FLOOR",
+        "CEILING",
+        "WALL_FACE",
+        "INVISIBLE_WALL_FACE",
+        "DOOR_FRAME",
+        "WINDOW_FRAME",
+        "TABLE",
+        "COUCH",
+        "BED",
+        "STORAGE",
+        "SCREEN",
+        "LAMP",
+        "PLANT",
+        "WALL_ART",
+        "OTHER",
+        "GROUP",
+        "MARKER",
+        "PROP"
+      ]
+    },
+    "SceneObject": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Stable identifier, e.g. the originating spatial anchor UUID."
+        },
+        "name": { "type": "string" },
+        "type": { "$ref": "#/$defs/SemanticLabel" },
+        "parentId": {
+          "type": ["string", "null"],
+          "description": "id of the containing object (e.g. a room), or null for top-level objects."
+        },
+        "transform": { "$ref": "transform.schema.json#/$defs/Transform" },
+        "boundary": {
+          "$ref": "common.schema.json#/$defs/Polygon2D",
+          "description": "Set for planar surfaces (floor, ceiling, walls, doors, windows)."
+        },
+        "volume": {
+          "$ref": "common.schema.json#/$defs/Bounds3D",
+          "description": "Set for volumetric objects (furniture) instead of, or in addition to, boundary."
+        },
+        "asset": {
+          "type": "string",
+          "description": "Since 1.1.0. Id of the asset (3d-asset-schema) the object is shown with: a model, a light, a sound. Resolved by the engine, e.g. 3d-unity-assets."
+        },
+        "metadata": {
+          "$ref": "common.schema.json#/$defs/Metadata",
+          "description": "metadata.tags carry the roles a game reads, e.g. [\"spawn\", \"team:a\"] on a MARKER."
+        }
+      },
+      "required": ["id", "type", "transform"],
+      "additionalProperties": false
+    }
+  }
+}

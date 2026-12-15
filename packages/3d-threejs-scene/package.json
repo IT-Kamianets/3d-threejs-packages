@@ -1,0 +1,62 @@
+{
+	"name": "@wawjs/3d-threejs-scene",
+	"version": "0.187.0",
+	"description": "Scene documents for Three.js: types and validation for 3d-scene-schema, and the conversion of a scene document to a THREE.Group hierarchy and back. The web counterpart of 3d-unity-scene.",
+	"license": "MIT",
+	"author": "IT Kamianets",
+	"type": "module",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/IT-Kamianets/3d-threejs-packages.git",
+		"directory": "packages/3d-threejs-scene"
+	},
+	"homepage": "https://3d.itkamianets.com/packages/3d-threejs-scene",
+	"bugs": {
+		"url": "https://github.com/IT-Kamianets/3d-threejs-packages/issues"
+	},
+	"keywords": [
+		"threejs",
+		"three.js",
+		"3d",
+		"wawjs",
+		"3d-itkp",
+		"scene",
+		"json-schema",
+		"3d-scene-schema"
+	],
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		},
+		"./schemas/*": "./schemas/*"
+	},
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"files": [
+		"dist",
+		"schemas",
+		"README.md",
+		"AI.md",
+		"BREAKING.md",
+		"LICENSE"
+	],
+	"sideEffects": false,
+	"scripts": {
+		"build": "tsc -p tsconfig.build.json"
+	},
+	"dependencies": {
+		"@wawjs/3d-threejs-core": "^0.187.0",
+		"ajv": "8.20.0",
+		"ajv-formats": "3.0.1"
+	},
+	"peerDependencies": {
+		"three": "^0.187.0"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"engines": {
+		"node": ">=24"
+	}
+}
