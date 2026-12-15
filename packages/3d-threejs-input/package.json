@@ -1,0 +1,59 @@
+{
+	"name": "@wawjs/3d-threejs-input",
+	"version": "0.187.0",
+	"description": "One set of input actions (select, move, look, jump) for mouse and keyboard, touch, gamepad and WebXR controllers, with saved key bindings, for the IT Kamianets 3D Engine on Three.js. No rendering framework needed.",
+	"license": "MIT",
+	"author": "IT Kamianets",
+	"type": "module",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/IT-Kamianets/3d-threejs-packages.git",
+		"directory": "packages/3d-threejs-input"
+	},
+	"homepage": "https://3d.itkamianets.com/packages/3d-threejs-input",
+	"bugs": {
+		"url": "https://github.com/IT-Kamianets/3d-threejs-packages/issues"
+	},
+	"keywords": [
+		"threejs",
+		"three.js",
+		"3d",
+		"wawjs",
+		"3d-itkp",
+		"input",
+		"input-actions",
+		"keyboard",
+		"gamepad",
+		"touch",
+		"webxr",
+		"key-bindings"
+	],
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		}
+	},
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"files": [
+		"dist",
+		"README.md",
+		"AI.md",
+		"BREAKING.md",
+		"LICENSE"
+	],
+	"sideEffects": false,
+	"scripts": {
+		"build": "tsc -p tsconfig.build.json"
+	},
+	"dependencies": {
+		"@wawjs/3d-threejs-core": "^0.187.0"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"engines": {
+		"node": ">=24"
+	}
+}
