@@ -123,6 +123,34 @@ describe('attachTouchRegions', () => {
 		detach();
 		stick.dispatchEvent(pointer('pointermove', 1, 200, 100));
 
+		// Released on detach, and the events after it are not heard.
+		expect(controls.stick).toEqual({ x: 0, y: 0 });
+	});
+
+	it('lets go of held fingers and buttons when detached, so nothing stays stuck', () => {
+		const controls = new TouchControls({ stickRadius: 100 });
+		const stick = new EventTarget();
+		const look = new EventTarget();
+		const button = new EventTarget();
+		const detach = attachTouchRegions(controls, { stick, look, buttons: { jump: button } });
+
+		stick.dispatchEvent(pointer('pointerdown', 1, 0, 0));
+		stick.dispatchEvent(pointer('pointermove', 1, 100, 0));
+		look.dispatchEvent(pointer('pointerdown', 2, 0, 0));
+		button.dispatchEvent(pointer('pointerdown', 3, 0, 0));
+		detach();
+		controls.endFrame();
+
+		expect(controls.stick).toEqual({ x: 0, y: 0 });
+		expect(controls.isDown('jump')).toBe(false);
+
+		// The finger ids are free again for new regions.
+		const next = new EventTarget();
+
+		attachTouchRegions(controls, { stick: next });
+		next.dispatchEvent(pointer('pointerdown', 9, 0, 0));
+		next.dispatchEvent(pointer('pointermove', 9, 50, 0));
+
 		expect(controls.stick.x).toBeCloseTo(0.5);
 	});
 

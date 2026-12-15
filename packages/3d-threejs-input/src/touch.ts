@@ -178,8 +178,11 @@ export function attachTouchRegions(
 			down: (e: PointerLike) => void;
 			move?: (e: PointerLike) => void;
 			up: (e: PointerLike) => void;
+			/** Lets go of what a finger that is still down on this element holds. */
+			release: (id: number) => void;
 		},
 	): void => {
+		const owned = new Set<number>();
 		const wrap = (handler: (e: PointerLike) => void) => (event: Event) => {
 			const pointer = event as unknown as PointerLike;
 
@@ -192,10 +195,14 @@ export function attachTouchRegions(
 				// The pointer may be gone already; the drag still works while it stays inside the element.
 			}
 
+			owned.add(e.pointerId);
 			handlers.down(e);
 		});
 		const move = wrap(e => handlers.move?.(e));
-		const up = wrap(handlers.up);
+		const up = wrap(e => {
+			owned.delete(e.pointerId);
+			handlers.up(e);
+		});
 		const pairs: Array<[string, (event: Event) => void]> = [
 			['pointerdown', down],
 			['pointermove', move],
@@ -207,6 +214,14 @@ export function attachTouchRegions(
 			target.addEventListener(type, listener);
 			removers.push(() => target.removeEventListener(type, listener));
 		}
+
+		// Detaching removes the only listeners that could see the release: let go now, or the stick or the
+		// button would stay held for good.
+		removers.push(() => {
+			for (const id of owned) handlers.release(id);
+
+			owned.clear();
+		});
 	};
 
 	if (regions.stick) {
@@ -214,6 +229,7 @@ export function attachTouchRegions(
 			down: e => controls.beginStick(e.pointerId, e.clientX, e.clientY),
 			move: e => controls.moveStick(e.pointerId, e.clientX, e.clientY),
 			up: e => controls.endStick(e.pointerId),
+			release: id => controls.endStick(id),
 		});
 	}
 
@@ -222,6 +238,7 @@ export function attachTouchRegions(
 			down: e => controls.beginLook(e.pointerId, e.clientX, e.clientY),
 			move: e => controls.moveLook(e.pointerId, e.clientX, e.clientY),
 			up: e => controls.endLook(e.pointerId),
+			release: id => controls.endLook(id),
 		});
 	}
 
@@ -229,6 +246,7 @@ export function attachTouchRegions(
 		listen(element, {
 			down: () => controls.setButton(name, true),
 			up: () => controls.setButton(name, false),
+			release: () => controls.setButton(name, false),
 		});
 	}
 

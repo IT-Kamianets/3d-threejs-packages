@@ -116,6 +116,11 @@ export class XrSource {
 		return { x: stick.x, y: stick.y };
 	}
 
+	/** True while any controller button is held. */
+	get anyButtonDown(): boolean {
+		return this.down.size > 0;
+	}
+
 	/** The first control that went down in the last `poll`, for rebinding. */
 	get newlyPressed(): { control: XrButton; hand: 'left' | 'right' } | undefined {
 		return this.pressedNow;

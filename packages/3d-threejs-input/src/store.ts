@@ -53,8 +53,11 @@ export function isBinding(value: unknown): value is Binding {
 
 /** Reads the saved overrides. Missing, unparsable or half broken data gives what could be read. */
 export function loadOverrides(storage: StorageAdapter): BindingOverrides {
-	const saved = getJson<Partial<SavedBindings>>(storage, bindingsKey, {});
+	const saved = getJson<Partial<SavedBindings> | null>(storage, bindingsKey, {});
 	const result: BindingOverrides = {};
+
+	// Valid JSON can still be null, a number or a list.
+	if (typeof saved !== 'object' || saved === null) return result;
 
 	if (typeof saved.actions !== 'object' || saved.actions === null) return result;
 

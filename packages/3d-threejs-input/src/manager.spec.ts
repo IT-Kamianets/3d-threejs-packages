@@ -653,6 +653,57 @@ describe('rebinding', () => {
 		expect(manager.isDown(Actions.jump)).toBe(true);
 	});
 
+	it('does not let the captured gamepad press act until it is let go', async () => {
+		const pending = manager.startRebind(Actions.jump, 'gamepad');
+
+		manager.update(frame);
+		pads = [makePad({ 0: 1 })];
+		manager.update(frame);
+
+		await expect(pending).resolves.toEqual({ kind: 'gamepad-button', index: 0 });
+
+		expect(manager.wasPressed(Actions.jump)).toBe(false);
+
+		manager.update(frame);
+
+		expect(manager.isDown(Actions.jump)).toBe(false);
+
+		pads = [];
+		manager.update(frame);
+		pads = [makePad({ 0: 1 })];
+		manager.update(frame);
+
+		expect(manager.wasPressed(Actions.jump)).toBe(true);
+	});
+
+	it('does not let the captured XR press act until it is let go', async () => {
+		const session = new FakeSession();
+
+		manager.setXrSession(session);
+
+		const pending = manager.startRebind(Actions.jump, 'xr');
+
+		session.inputSources = [controller('right', { 4: 1 })];
+		manager.update(frame);
+
+		await expect(pending).resolves.toEqual({
+			kind: 'xr-button',
+			control: 'primary',
+			hand: 'right',
+		});
+
+		manager.update(frame);
+
+		expect(manager.isDown(Actions.jump)).toBe(false);
+
+		session.inputSources = [];
+		manager.update(frame);
+		session.inputSources = [controller('right', { 4: 1 })];
+		manager.update(frame);
+
+		expect(manager.isDown(Actions.jump)).toBe(true);
+	});
+
 	it('rebinds an XR controller button', async () => {
 		const session = new FakeSession();
 

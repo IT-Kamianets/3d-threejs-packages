@@ -107,6 +107,11 @@ export class GamepadSource {
 		return { x: stick.x, y: stick.y };
 	}
 
+	/** True while any button is held. */
+	get anyButtonDown(): boolean {
+		return this.down.size > 0;
+	}
+
 	/** The lowest button index that went down in the last `poll`, for rebinding. */
 	get newlyPressed(): number | undefined {
 		return this.pressedNow;

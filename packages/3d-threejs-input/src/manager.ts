@@ -143,6 +143,8 @@ export class InputManager {
 	private schemeBeforeXr: InputScheme | undefined;
 	private overrides: BindingOverrides = {};
 	private rebinding: RebindState | undefined;
+	/** After a gamepad or XR rebind: the captured press must not also act, so actions wait until it is let go. */
+	private holdOff = false;
 	private enabledFlag = true;
 	private disposed = false;
 	private readonly options: InputManagerOptions;
@@ -428,7 +430,10 @@ export class InputManager {
 
 		this.checkRebindCapture();
 
-		const live = this.enabledFlag && this.rebinding === undefined;
+		if (this.holdOff && !this.gamepad.anyButtonDown && !this.xr?.anyButtonDown)
+			this.holdOff = false;
+
+		const live = this.enabledFlag && this.rebinding === undefined && !this.holdOff;
 
 		for (const [name, state] of this.states) {
 			state.wasActive = state.active;
@@ -525,6 +530,9 @@ export class InputManager {
 
 		this.rebinding = undefined;
 		rebind.stopCapture?.();
+
+		// A controller button is polled, not an event: the press that was captured is still down.
+		if (result && (rebind.scheme === 'gamepad' || rebind.scheme === 'xr')) this.holdOff = true;
 
 		const state = this.states.get(rebind.action);
 		let accepted = result;

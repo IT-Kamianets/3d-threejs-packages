@@ -53,6 +53,13 @@ describe('overrides', () => {
 
 		expect(loadOverrides(storage)).toEqual({});
 
+		// Valid JSON that is not an object: null, a number, a list.
+		for (const value of ['null', '5', '[]', '"text"']) {
+			storage.setString(bindingsKey, value);
+
+			expect(loadOverrides(storage)).toEqual({});
+		}
+
 		setJson(storage, bindingsKey, {
 			version: 1,
 			actions: {
