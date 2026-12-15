@@ -88,6 +88,16 @@ const markGenerated = (object: Object3D): void => {
 	object.userData[GENERATED_KEY] = true;
 };
 
+const isPoint3 = (point: unknown): boolean => {
+	const p = point as Partial<Record<'x' | 'y' | 'z', unknown>> | null | undefined;
+
+	return !!p && Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z);
+};
+
+/** A volume with a finite `min` and `max` corner. Anything else is skipped, never built. */
+const isUsableVolume = (volume: { min?: unknown; max?: unknown }): boolean =>
+	isPoint3(volume.min) && isPoint3(volume.max);
+
 /** Builds the surface and the volume of an object. Hooks decide; without one the defaults are used. */
 export const buildContent = (ctx: BuildContext, node: Object3D, data: SceneObjectData): void => {
 	const info = getSceneObjectInfo(node) as SceneObjectInfo;
@@ -136,7 +146,9 @@ export const buildContent = (ctx: BuildContext, node: Object3D, data: SceneObjec
 		}
 	}
 
-	if (options.buildVolumes === true && data.volume) {
+	if (options.buildVolumes === true && data.volume && !isUsableVolume(data.volume)) {
+		engineLog.warning(LOG, `Scene '${ctx.sceneId}': object '${info.id}' has no usable volume.`);
+	} else if (options.buildVolumes === true && data.volume) {
 		const request = {
 			id: info.id,
 			type: info.type,

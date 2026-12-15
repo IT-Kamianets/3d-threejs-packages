@@ -26,7 +26,13 @@ export interface CaptureOptions {
 const isOne = (v: Vector3): boolean =>
 	Math.abs(v.x - 1) < 1e-9 && Math.abs(v.y - 1) < 1e-9 && Math.abs(v.z - 1) < 1e-9;
 
-const vec = (v: Vector3): Vector3Data => ({ x: v.x, y: v.y, z: v.z });
+/** The numbers of `v` on top of the loaded component, so a field inside it that this version does not know stays. */
+const vec = (v: Vector3, loaded?: Vector3Data): Vector3Data => ({
+	...loaded,
+	x: v.x,
+	y: v.y,
+	z: v.z,
+});
 
 /**
  * A transform from numbers. The loaded transform's unknown fields stay; `scale` is written when it is not one, or
@@ -40,11 +46,17 @@ const toTransformData = (
 ): TransformData => {
 	const data = {
 		...(loaded ?? {}),
-		position: vec(position),
-		rotation: { x: rotation.x, y: rotation.y, z: rotation.z, w: rotation.w },
+		position: vec(position, loaded?.position),
+		rotation: {
+			...loaded?.rotation,
+			x: rotation.x,
+			y: rotation.y,
+			z: rotation.z,
+			w: rotation.w,
+		},
 	} as TransformData;
 
-	if (!isOne(scale) || loaded?.scale !== undefined) data.scale = vec(scale);
+	if (!isOne(scale) || loaded?.scale !== undefined) data.scale = vec(scale, loaded?.scale);
 	else delete data.scale;
 
 	return data;

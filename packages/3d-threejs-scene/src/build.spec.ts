@@ -330,6 +330,19 @@ describe('buildScene: surfaces, volumes and hooks', () => {
 		expect(box.geometry.boundingBox?.getSize(new Vector3()).toArray()).toEqual([4, 2, 4]);
 	});
 
+	it('skips a volume without usable corners, with a warning, and builds the rest', () => {
+		quietLog();
+
+		const scene = buildScene(
+			sceneOf([object('v', 'MARKER', { volume: {} as never }), object('w', 'GROUP')]),
+			{ buildVolumes: true },
+		);
+
+		expect((scene.findById('v') as Object3D).children).toHaveLength(0);
+		expect(scene.findById('w')).toBeDefined();
+		expect(warnings[0]).toContain('no usable volume');
+	});
+
 	it('lets a hook replace or drop the generated content', () => {
 		const custom = new Object3D();
 		const replaced = buildScene(sceneOf([floor()]), {

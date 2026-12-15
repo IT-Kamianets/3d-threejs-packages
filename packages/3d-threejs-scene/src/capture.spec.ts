@@ -275,3 +275,26 @@ describe('captureScene: events and bare roots', () => {
 		expect(validateScene(saved)).toEqual({ valid: true });
 	});
 });
+
+describe('captureScene: unknown fields inside the transform parts', () => {
+	it('keeps them on position, rotation, scale and the origin, while the numbers follow the object', () => {
+		const transform = {
+			position: { x: 1, y: 2, z: 3, unit: 'm' },
+			rotation: { x: 0, y: 0, z: 0, w: 1, order: 'quat' },
+			scale: { x: 1, y: 1, z: 1, uniform: true },
+			pivot: { x: 0 },
+		};
+		const doc = sceneOf([object('a', 'PROP', { transform } as never)], {
+			origin: structuredClone(transform) as never,
+		});
+		const scene = buildScene(doc);
+
+		expect(captureScene(scene, { now })).toEqual({ ...doc, updatedAt: '2026-12-16T10:20:30Z' });
+
+		(scene.findById('a') as Object3D).position.x = 9;
+
+		const moved = captureScene(scene, { now }).objects[0]?.transform;
+
+		expect(moved?.position).toEqual({ x: 9, y: 2, z: 3, unit: 'm' });
+	});
+});
