@@ -1,0 +1,59 @@
+{
+	"name": "@wawjs/3d-threejs-save",
+	"version": "0.187.0",
+	"description": "Save games for the IT Kamianets 3D Engine on Three.js: versioned save slots in the envelope of 3d-save-schema, written safely with a backup, with a clear answer for a missing, damaged or newer save.",
+	"license": "MIT",
+	"author": "IT Kamianets",
+	"type": "module",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/IT-Kamianets/3d-threejs-packages.git",
+		"directory": "packages/3d-threejs-save"
+	},
+	"homepage": "https://3d.itkamianets.com/packages/3d-threejs-save",
+	"bugs": {
+		"url": "https://github.com/IT-Kamianets/3d-threejs-packages/issues"
+	},
+	"keywords": [
+		"threejs",
+		"three.js",
+		"3d",
+		"wawjs",
+		"3d-itkp",
+		"save",
+		"savegame",
+		"json-schema",
+		"localstorage"
+	],
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		}
+	},
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"files": [
+		"dist",
+		"schemas",
+		"README.md",
+		"AI.md",
+		"BREAKING.md",
+		"LICENSE"
+	],
+	"sideEffects": false,
+	"scripts": {
+		"build": "tsc -p tsconfig.build.json"
+	},
+	"dependencies": {
+		"@wawjs/3d-threejs-core": "^0.187.0",
+		"ajv": "8.20.0",
+		"ajv-formats": "3.0.1"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"engines": {
+		"node": ">=24"
+	}
+}
