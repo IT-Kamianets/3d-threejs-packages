@@ -1,6 +1,6 @@
 {
 	"name": "@wawjs/3d-threejs-assets",
-	"version": "0.187.0",
+	"version": "0.187.1",
 	"description": "Asset libraries for the IT Kamianets 3D Engine on Three.js: reads and validates 3d-asset-schema libraries, loads glTF/GLB models and textures by id with source rules, caching, cancel, timeout and reference counted release.",
 	"license": "MIT",
 	"author": "IT Kamianets",

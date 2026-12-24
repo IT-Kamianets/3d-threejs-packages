@@ -1,6 +1,6 @@
 {
 	"name": "@wawjs/3d-threejs-scene",
-	"version": "0.187.0",
+	"version": "0.187.1",
 	"description": "Scene documents for Three.js: types and validation for 3d-scene-schema, and the conversion of a scene document to a THREE.Group hierarchy and back. The web counterpart of 3d-unity-scene.",
 	"license": "MIT",
 	"author": "IT Kamianets",

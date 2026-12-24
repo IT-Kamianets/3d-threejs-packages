@@ -1,6 +1,6 @@
 {
 	"name": "@wawjs/3d-threejs-save",
-	"version": "0.187.0",
+	"version": "0.187.1",
 	"description": "Save games for the IT Kamianets 3D Engine on Three.js: versioned save slots in the envelope of 3d-save-schema, written safely with a backup, with a clear answer for a missing, damaged or newer save.",
 	"license": "MIT",
 	"author": "IT Kamianets",
