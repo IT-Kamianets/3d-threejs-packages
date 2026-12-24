@@ -485,7 +485,8 @@ export class AssetLoader {
 		const data = format === 'glb' ? await response.arrayBuffer() : await response.text();
 		if (signal.aborted) return failure(id, 'cancelled', 'the request was cancelled');
 
-		const folder = folderOf(url);
+		// After a redirect the model lives at the final URL, and its buffers and images are relative to that folder.
+		const folder = folderOf(response.url || url);
 		const gltf = await new Promise<GLTF>((resolve, reject) => {
 			this.makeGltfLoader(folder).parse(data, folder, resolve, reject);
 		});

@@ -343,6 +343,32 @@ describe('buildScene: surfaces, volumes and hooks', () => {
 		expect(warnings[0]).toContain('no usable volume');
 	});
 
+	it('disposes the material of a removed volume but not a material the caller supplied', () => {
+		const supplied = new MeshBasicMaterial();
+		let suppliedDisposed = 0;
+
+		supplied.addEventListener('dispose', () => suppliedDisposed++);
+
+		const volume = { min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 1, z: 1 } };
+		const scene = buildScene(sceneOf([object('v', 'MARKER', { volume }), floor()]), {
+			buildVolumes: true,
+			surfaceMaterial: supplied,
+		});
+		const box = (scene.findById('v') as Object3D).children[0] as Mesh;
+		let volumeDisposed = 0;
+		let geometryDisposed = 0;
+
+		(box.material as Material).addEventListener('dispose', () => volumeDisposed++);
+		box.geometry.addEventListener('dispose', () => geometryDisposed++);
+
+		expect(scene.removeObject('v')).toBe(true);
+		expect(volumeDisposed).toBe(1);
+		expect(geometryDisposed).toBe(1);
+
+		expect(scene.removeObject('f')).toBe(true);
+		expect(suppliedDisposed).toBe(0);
+	});
+
 	it('lets a hook replace or drop the generated content', () => {
 		const custom = new Object3D();
 		const replaced = buildScene(sceneOf([floor()]), {

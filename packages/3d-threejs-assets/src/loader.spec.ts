@@ -67,6 +67,33 @@ const acquired = async (loader: AssetLoader, id: string) => {
 };
 
 describe('AssetLoader.load', () => {
+	it("resolves a model's nested files against the final URL after a redirect", async () => {
+		const library = new AssetLibrary();
+		library.add(sampleLibrary(), '/assets/');
+		const network = fakeFetch({ [CRATE]: makeGlb({ meshes: 1, materials: 1 }) });
+		const folders: string[] = [];
+		const loader = new AssetLoader({
+			library,
+			textureLoader: fakeTextureLoader(),
+			fetch: async (input, init) => {
+				const response = await network.fetch(input, init);
+
+				Object.defineProperty(response, 'url', { value: '/v2/files/crate.glb' });
+
+				return response;
+			},
+			gltfLoader: {
+				parse: (_data, path, onLoad) => {
+					folders.push(path);
+					onLoad({ scene: new Group(), scenes: [], animations: [] } as unknown as GLTF);
+				},
+			},
+		});
+
+		loaded(await loader.load('props/crate'));
+		expect(folders).toEqual(['/v2/files/']);
+	});
+
 	it('loads a GLB model by id and caches it', async () => {
 		const { loader, network } = setup();
 		const first = loaded(await loader.load('props/crate'));

@@ -492,6 +492,72 @@ describe('rollback with a failing storage', () => {
 	});
 });
 
+describe('an unreadable slot index', () => {
+	const failIndexReads = (storage: MemoryStorage): (() => void) => {
+		const read = storage.getString.bind(storage);
+
+		storage.getString = (key: string, fallback?: string) => {
+			if (key === 'save.hippodrome.index') throw new Error('read failed');
+			return read(key, fallback);
+		};
+
+		return () => {
+			storage.getString = read;
+		};
+	};
+
+	it('keeps the other slots listed when saving fails to read the index', () => {
+		const storage = new MemoryStorage();
+		const store = make(storage);
+
+		store.save('a', { v: 1 });
+		store.save('b', { v: 1 });
+
+		const restore = failIndexReads(storage);
+
+		expect(store.save('b', { v: 2 })).toMatchObject({ ok: false, reason: 'write-failed' });
+		restore();
+		expect(store.list()).toEqual(['a', 'b']);
+		expect(store.load('b')).toMatchObject({ status: 'ok', payload: { v: 1 } });
+	});
+
+	it('deletes nothing and reports failure when delete cannot read the index', () => {
+		const storage = new MemoryStorage();
+		const store = make(storage);
+
+		store.save('a', { v: 1 });
+		store.save('b', { v: 1 });
+
+		const restore = failIndexReads(storage);
+
+		expect(store.delete('a')).toBe(false);
+		restore();
+		expect(store.list()).toEqual(['a', 'b']);
+		expect(store.exists('a')).toBe(true);
+	});
+
+	it('lists nothing, without throwing, while the index cannot be read', () => {
+		const storage = new MemoryStorage();
+		const store = make(storage);
+
+		store.save('a', { v: 1 });
+		failIndexReads(storage);
+
+		expect(store.list()).toEqual([]);
+	});
+
+	it('still treats an index that is not valid JSON as empty', () => {
+		const storage = new MemoryStorage();
+		const store = make(storage);
+
+		storage.setString('save.hippodrome.index', '{not json');
+
+		expect(store.list()).toEqual([]);
+		expect(store.save('a', { v: 1 }).ok).toBe(true);
+		expect(store.list()).toEqual(['a']);
+	});
+});
+
 describe('migrations', () => {
 	const old = (storage: MemoryStorage, version: number, payload: SavePayload): void => {
 		make(storage, version).save('default', payload);
