@@ -274,14 +274,13 @@ export class SaveStore {
 
 		try {
 			const storage = this.storage();
+			// Read the index first: if it cannot be read, nothing is deleted and the call reports failure.
+			const slots = this.readIndex(storage).filter(item => item !== slot);
 
 			for (const kind of ['main', 'backup', 'tmp', 'corrupt'] as const)
 				storage.delete(this.key(kind, slot));
 
-			this.writeIndex(
-				storage,
-				this.readIndex(storage).filter(item => item !== slot),
-			);
+			this.writeIndex(storage, slots);
 			storage.save();
 		} catch (error) {
 			this.log().error(LOG, `Could not delete slot "${slot}": ${describe(error)}`, error);
@@ -483,9 +482,15 @@ export class SaveStore {
 		return `save.${this.gameId}.index`;
 	}
 
+	/**
+	 * The slot index. A storage read that throws propagates, so a caller never mistakes an unreadable index for an
+	 * empty one and overwrites it. Only text that is not a valid index counts as empty.
+	 */
 	private readIndex(storage: StorageAdapter): string[] {
+		const text = storage.getString(this.indexKey);
+
 		try {
-			const value: unknown = JSON.parse(storage.getString(this.indexKey) ?? '[]');
+			const value: unknown = JSON.parse(text ?? '[]');
 
 			return Array.isArray(value) ? value.filter(isValidSlot) : [];
 		} catch {

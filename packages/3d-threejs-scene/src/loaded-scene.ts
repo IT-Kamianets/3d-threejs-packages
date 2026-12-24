@@ -137,8 +137,9 @@ export class LoadedScene implements BuildContext {
 	}
 
 	/**
-	 * Removes the object with this id and the objects below it, and disposes the geometry this package made for
-	 * them. Returns false when there is no such object. Publishes `scene:object-removed` for each removed object.
+	 * Removes the object with this id and the objects below it, and disposes the geometry and the volume materials
+	 * this package made for them. Returns false when there is no such object. Publishes `scene:object-removed` for
+	 * each removed object.
 	 */
 	removeObject(id: string): boolean {
 		const node = this.findById(id);
@@ -152,9 +153,15 @@ export class LoadedScene implements BuildContext {
 		node.traverse(item => {
 			if (item.userData[GENERATED_KEY] !== true) return;
 
-			const geometry = (item as Mesh).geometry;
+			const { geometry, material } = item as Mesh;
 
 			if (geometry && this.owned.delete(geometry)) geometry.dispose();
+
+			// A volume has a material of its own. The shared default surface material stays until `dispose()`,
+			// and a material a hook or the caller supplied is never in `owned`.
+			for (const entry of Array.isArray(material) ? material : [material])
+				if (entry && entry !== this.defaultMaterial && this.owned.delete(entry))
+					entry.dispose();
 		});
 		node.removeFromParent();
 
