@@ -35,7 +35,7 @@ jobs:
               run: npm ci
             - name: Create the release pull request or publish to npm
               id: changesets
-              uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+              uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
               with:
                   # scripts/release.mjs publishes ./packages/<package> in dependency order and writes the tags to
                   # CHANGESETS_OUTPUT for the step below.
